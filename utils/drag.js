@@ -39,13 +39,15 @@ import {getSharedShadowRoot} from '@/utils/shadowManager.js'			// 创建 Shadow 
 //拖拽API-开始
 	window.addEventListener('dragstart', (e) => {
 		const selection = window.getSelection().toString().trim();//获取用户当前在页面上选中的文本内容 trim=去除前后的空格
-		let targetElement = e.target.nodeType===1 ? e.target : e.target.parentElement;//获取到实际的 DOM 元素节点，而不是文本节点或其他非元素节点
+		//获取到实际的 DOM 元素节点，而不是文本节点或其他非元素节点[如果直接使用e.target来获取焦点元素。当元素位于页面中的Shadow DOM内时，e.target只能获取到整个Shadow DOM。所以需要用e.composedPath来获取]
+			const path = e.composedPath();
+			let rawTarget = (path.length>0 && path[0].nodeType===1) ? path[0] : e.target;//path[0] 通常是事件最先触发的原始节点；若不是元素节点，则退回 e.target
+			let targetElement = rawTarget.nodeType===1 ? rawTarget : rawTarget.parentElement;
 		let targetUrl = targetElement?.tagName === 'A' ? targetElement.href : targetElement?.closest?.('a')?.href;//closest=逐级向上查找最近的父级 <a> 标签
 		let imageUrl = targetElement?.tagName === 'IMG' ? targetElement.src : null;
 		//记录开始时的鼠标坐标
 			startCoords.x = e.clientX;
 			startCoords.y = e.clientY;
-
 		if(targetUrl){//link必须写在image上面，这样如果拖拽内容同时存在链接+图片，会优先识别到链接
 			dragData.type = 'link';
 			dragData.content = targetUrl;
